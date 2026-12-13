@@ -1,0 +1,7 @@
+{
+  "id": "example",
+  "name": "Example Source",
+  "type": "source",
+  "enabled": false,
+  "url": "https://example.com"
+}
