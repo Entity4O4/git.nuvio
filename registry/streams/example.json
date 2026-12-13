@@ -1,0 +1,7 @@
+{
+  "id": "example_stream",
+  "name": "Example Stream",
+  "type": "stream",
+  "enabled": false,
+  "url": "https://example.com"
+}
