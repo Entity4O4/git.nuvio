@@ -1,0 +1,9 @@
+{
+  "id": "com.entity404.nuvio.blank",
+  "version": "1.0.0",
+  "name": "Git Nuvio",
+  "description": "A minimal Nuvio addon.",
+  "types": ["movie", "series"],
+  "resources": [],
+  "catalogs": []
+}
