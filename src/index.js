@@ -29,7 +29,7 @@ favourite_cartoons:[
 {id:"wizards_tales_of_arcadia",name:"Wizards: Tales of Arcadia",p:"tvmaze",tvmazeId:34339,q:"Wizards: Tales of Arcadia",a:["Wizards: Tales of Arcadia","Wizards"]}
 ]};
 const ALL=Object.entries(ITEMS).flatMap(([catalogId,items])=>items.map(x=>({...x,catalogId,publicId:"gitnuvio:"+catalogId+":"+x.id})));
-const MANIFEST={id:"com.entity404.gitnuvio",version:"0.6.8",name:"Git Nuvio",description:"Curated anime and cartoon metadata.",logo:"https://raw.githubusercontent.com/Entity4O4/git.nuvio/main/assets/git-nuvio-logo.png",types:["series"],resources:["catalog","meta"],catalogs:CATALOGS};
+const MANIFEST={id:"com.entity404.gitnuvio",version:"0.6.10",name:"Git Nuvio",description:"Curated anime and cartoon metadata.",logo:"https://raw.githubusercontent.com/Entity4O4/git.nuvio/main/assets/git-nuvio-logo.png",types:["series"],resources:["catalog","meta"],catalogs:CATALOGS};
 const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, HEAD, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
 const norm=s=>(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 function json(data,status=200,cache="no-store",head=false){return new Response(head?null:JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json; charset=utf-8","Cache-Control":cache}});}
@@ -44,7 +44,7 @@ async function kitsuVideos(animeId,item){
  }
  const episodes=all.map(x=>({id:x.id,a:x.attributes||{}}));
  episodes.sort((x,y)=>{const xs=Number(x.a.seasonNumber)||1,ys=Number(y.a.seasonNumber)||1;const xn=Number(x.a.number)||Number(x.a.relativeNumber)||0,yn=Number(y.a.number)||Number(y.a.relativeNumber)||0;return xs-ys||xn-yn||Number(x.id)-Number(y.id);});
- return episodes.map((x,i)=>{const a=x.a,global=Number(a.number)||Number(a.relativeNumber)||i+1,counts=item.seasonEpisodeCounts||[];let season=Number(a.seasonNumber)||1,episode=global;if(counts.length){let base=0;for(let j=0;j<counts.length;j++){if(global<=base+counts[j]){season=j+1;episode=global-base;break;}base+=counts[j];}}const title=a.canonicalTitle||a.titles?.en_us||a.titles?.en_jp||("Episode "+global);const thumb=typeof a.thumbnail==="string"?a.thumbnail:(a.thumbnail?.original||a.thumbnail?.large||a.thumbnail?.medium||null);return {id:item.publicId+":"+season+":"+episode,title:"Episode "+global+" — "+title,season,episode,released:a.airdate||a.startDate||undefined,overview:clean(a.synopsis||a.description||""),runtime:a.length?String(a.length)+" min":undefined,thumbnail:thumb||undefined};});
+ return episodes.map((x,i)=>{const a=x.a,global=i+1,local=Number(a.number)||Number(a.relativeNumber)||global,counts=item.seasonEpisodeCounts||[];let season=Number(a.seasonNumber)||1,episode=local;if(counts.length){let base=0;for(let j=0;j<counts.length;j++){if(global<=base+counts[j]){season=j+1;episode=global-base;break;}base+=counts[j];}}const title=a.canonicalTitle||a.titles?.en_us||a.titles?.en_jp||("Episode "+global);const thumb=typeof a.thumbnail==="string"?a.thumbnail:(a.thumbnail?.original||a.thumbnail?.large||a.thumbnail?.medium||null);return {id:"kitsu:"+animeId+":"+(i+1),title:"Episode "+global+" — "+title,season,episode,released:a.airdate||a.startDate||undefined,overview:clean(a.synopsis||a.description||""),runtime:a.length?String(a.length)+" min":undefined,thumbnail:thumb||undefined};});
 }
 async function jikanVideos(animeId,item){
  const all=[];
@@ -56,7 +56,7 @@ async function jikanVideos(animeId,item){
  }
  const counts=item.seasonEpisodeCounts||[];
  return all.map((x,i)=>{
-  const global=Number(x.mal_id)||i+1;
+  const global=i+1;
   let season=1,episode=global,base=0;
   if(counts.length){
    for(let j=0;j<counts.length;j++){
@@ -64,7 +64,7 @@ async function jikanVideos(animeId,item){
     base+=counts[j];
    }
   }
-  return {id:item.publicId+":"+season+":"+episode,title:"Episode "+global+" — "+(clean(x.title)||("Episode "+global)),season,episode,released:typeof x.aired==="string"?x.aired.slice(0,10):undefined,overview:x.filler?"Filler episode.":x.recap?"Recap episode.":undefined,thumbnail:x.images?.jpg?.image_url||undefined};
+  return {id:item.kitsuId?"kitsu:"+item.kitsuId+":"+global:item.publicId+":"+season+":"+episode,title:"Episode "+global+" — "+(clean(x.title)||("Episode "+global)),season,episode,released:typeof x.aired==="string"?x.aired.slice(0,10):undefined,overview:x.filler?"Filler episode.":x.recap?"Recap episode.":undefined,thumbnail:x.images?.jpg?.image_url||undefined};
  });
 }
 async function tvmazeVideos(showId,item){
@@ -74,7 +74,7 @@ async function tvmazeVideos(showId,item){
  episodes.sort((a,b)=>(Number(a.season)||0)-(Number(b.season)||0)||(a.airdate||"").localeCompare(b.airdate||"")||(Number(a.number)||0)-(Number(b.number)||0)||a.id-b.id);
  const maxBySeason={};for(const x of episodes){if(x.type==="regular"&&Number(x.number)>0)maxBySeason[x.season]=Math.max(maxBySeason[x.season]||0,Number(x.number));}
  const extraBySeason={};
- return episodes.map((x,i)=>{const sourceSeason=Number(x.season)||1,season=item.seasonStart?sourceSeason-item.seasonStart+1:sourceSeason;let episode=Number(x.number);if(!episode){extraBySeason[sourceSeason]=(extraBySeason[sourceSeason]||0)+1;episode=(maxBySeason[sourceSeason]||0)+extraBySeason[sourceSeason];}return {id:item.publicId+":"+season+":"+episode,title:"Episode "+(i+1)+" — "+(clean(x.name)||("Episode "+episode)),season,episode,released:x.airdate||undefined,overview:clean(x.summary||""),runtime:x.runtime?String(x.runtime)+" min":undefined,thumbnail:x.image?.original||x.image?.medium||undefined};});
+ return episodes.map((x,i)=>{const sourceSeason=Number(x.season)||1,season=item.seasonStart?sourceSeason-item.seasonStart+1:sourceSeason;let episode=Number(x.number);if(!episode){extraBySeason[sourceSeason]=(extraBySeason[sourceSeason]||0)+1;episode=(maxBySeason[sourceSeason]||0)+extraBySeason[sourceSeason];}return {id:item.p==="kitsu"&&item.kitsuId?"kitsu:"+item.kitsuId+":"+(i+1):item.publicId+":"+season+":"+episode,title:"Episode "+(i+1)+" — "+(clean(x.name)||("Episode "+episode)),season,episode,released:x.airdate||undefined,overview:clean(x.summary||""),runtime:x.runtime?String(x.runtime)+" min":undefined,thumbnail:x.image?.original||x.image?.medium||undefined};});
 }
 async function tvmazeSpecialVideos(showId,item){
  const rows=await getJson("https://api.tvmaze.com/shows/"+showId+"/episodes?specials=1");
@@ -98,7 +98,7 @@ return{id:item.publicId,type:"series",name:item.name,poster:item.artwork,posterS
 }
 async function cachedMeta(item,includeVideos,env){
  if(!env.GIT_NUVIO_CACHE)return metaFor(item,includeVideos);
- const key="v068:"+item.publicId+":"+(includeVideos?"full":"basic");
+ const key="v070:"+item.publicId+":"+(includeVideos?"full":"basic");
  try{const hit=await env.GIT_NUVIO_CACHE.get(key,"json");if(hit)return hit;}catch(e){}
  const value=await metaFor(item,includeVideos);
  try{await env.GIT_NUVIO_CACHE.put(key,JSON.stringify(value),{expirationTtl:includeVideos?604800:86400});}catch(e){}
