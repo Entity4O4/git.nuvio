@@ -1,4 +1,3 @@
-
 {
   "name": "git-gguf",
   "main": "./src/index.js",
@@ -6,5 +5,11 @@
   "workers_dev": true,
   "observability": {
     "enabled": true
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "GIT_NUVIO_CACHE",
+      "id": "0c8f5a133a7a4b2a9d307922205cd388"
+    }
+  ]
 }
