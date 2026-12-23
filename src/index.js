@@ -28,8 +28,8 @@ favourite_cartoons:[
 {id:"3below",name:"3Below",p:"tvmaze",tvmazeId:34340,q:"3Below",a:["3Below","3Below: Tales of Arcadia"]},
 {id:"wizards_tales_of_arcadia",name:"Wizards: Tales of Arcadia",p:"tvmaze",tvmazeId:34339,q:"Wizards: Tales of Arcadia",a:["Wizards: Tales of Arcadia","Wizards"]}
 ]};
-const ALL=Object.entries(ITEMS).flatMap(([catalogId,items])=>items.map(x=>({...x,catalogId,publicId:"gitnuvio:"+catalogId+":"+x.id})));
-const MANIFEST={id:"com.entity404.gitnuvio",version:"0.6.10",name:"Git Nuvio",description:"Curated anime and cartoon metadata.",logo:"https://raw.githubusercontent.com/Entity4O4/git.nuvio/main/assets/git-nuvio-logo.png",types:["series"],resources:["catalog","meta"],catalogs:CATALOGS};
+const ALL=Object.entries(ITEMS).flatMap(([catalogId,items])=>items.map(x=>({...x,catalogId,publicId:x.id==="pokemon_original"?"kitsu:486":"gitnuvio:"+catalogId+":"+x.id})));
+const MANIFEST={id:"com.entity404.gitnuvio",version:"0.6.11",name:"Git Nuvio",description:"Curated anime and cartoon metadata.",logo:"https://raw.githubusercontent.com/Entity4O4/git.nuvio/main/assets/git-nuvio-logo.png",types:["series"],resources:["catalog","meta"],catalogs:CATALOGS};
 const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, HEAD, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
 const norm=s=>(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 function json(data,status=200,cache="no-store",head=false){return new Response(head?null:JSON.stringify(data),{status,headers:{...CORS,"Content-Type":"application/json; charset=utf-8","Cache-Control":cache}});}
@@ -98,7 +98,7 @@ return{id:item.publicId,type:"series",name:item.name,poster:item.artwork,posterS
 }
 async function cachedMeta(item,includeVideos,env){
  if(!env.GIT_NUVIO_CACHE)return metaFor(item,includeVideos);
- const key="v070:"+item.publicId+":"+(includeVideos?"full":"basic");
+ const key="v071:"+item.publicId+":"+(includeVideos?"full":"basic");
  try{const hit=await env.GIT_NUVIO_CACHE.get(key,"json");if(hit)return hit;}catch(e){}
  const value=await metaFor(item,includeVideos);
  try{await env.GIT_NUVIO_CACHE.put(key,JSON.stringify(value),{expirationTtl:includeVideos?604800:86400});}catch(e){}
@@ -112,7 +112,7 @@ const head=method==="HEAD",path=url.pathname;
 if(path==="/"||path==="/health")return json({name:"Git Nuvio",status:"online",version:MANIFEST.version},200,"no-store",head);
 if(path==="/manifest.json")return json(MANIFEST,200,"public, max-age=300",head);
 const p=path.split("/").filter(Boolean);
-if(p[0]==="catalog"&&p.length>=3){const type=decodeURIComponent(p[1]),id=decodeURIComponent(p[2].replace(/\.json$/,"")),items=ITEMS[id];if(type!=="series"||!items)return json({error:"Catalog not found"},404,"no-store",head);return json({metas:await Promise.all(items.map(x=>cachedMeta({...x,publicId:"gitnuvio:"+id+":"+x.id},false,env)))},200,"public, max-age=60",head);}
+if(p[0]==="catalog"&&p.length>=3){const type=decodeURIComponent(p[1]),id=decodeURIComponent(p[2].replace(/\.json$/,"")),items=ITEMS[id];if(type!=="series"||!items)return json({error:"Catalog not found"},404,"no-store",head);return json({metas:await Promise.all(items.map(x=>cachedMeta({...x,publicId:x.id==="pokemon_original"?"kitsu:486":"gitnuvio:"+id+":"+x.id},false,env)))},200,"public, max-age=60",head);}
 if(p[0]==="meta"&&p.length===3){const type=decodeURIComponent(p[1]),id=decodeURIComponent(p[2].replace(/\.json$/,"")),item=type==="series"?ALL.find(x=>x.publicId===id):null;if(!item)return json({meta:null},200,"public, max-age=300",head);return json({meta:await cachedMeta(item,true,env)},200,"public, max-age=900",head);}
 return json({error:"Not found"},404);
 }};
